@@ -42,7 +42,6 @@ class StudyFocusService : Service() {
 
         private val WHITELIST = setOf(
             "com.focusstudy.hub",
-            "com.android.chrome",
             "com.android.systemui",
             "com.android.settings",
             "com.android.dialer",
@@ -52,6 +51,7 @@ class StudyFocusService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var monitorJob: Job? = null
+    private var lastForegroundPackage: String? = null
     private var windowManager: WindowManager? = null
     private var overlayView: View? = null
     private var overlayCountdownView: TextView? = null
@@ -71,13 +71,25 @@ class StudyFocusService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_START -> {
-                val minutes = intent.getIntExtra(EXTRA_MINUTES, 25).coerceAtLeast(1)
+                val minutes = intent.getIntExtra(EXTRA_MINUTES, 25).coerceIn(1, 240)
                 val endMillis = System.currentTimeMillis() + minutes * 60_000L
+                startForeground(NOTIFICATION_ID, buildNotification(minutes * 60L))
                 serviceScope.launch {
                     prefs.setSessionEndMillis(endMillis)
+                    startMonitoring(endMillis)
                 }
-                startForeground(NOTIFICATION_ID, buildNotification(minutes * 60L))
-                startMonitoring(endMillis)
+            }
+            else -> {
+                serviceScope.launch {
+                    val savedEnd = prefs.sessionEndMillis.first()
+                    val remaining = savedEnd - System.currentTimeMillis()
+                    if (remaining > 0L) {
+                        startForeground(NOTIFICATION_ID, buildNotification(remaining / 1000L))
+                        startMonitoring(savedEnd)
+                    } else {
+                        stopSelf(startId)
+                    }
+                }
             }
         }
         return START_STICKY
@@ -123,14 +135,13 @@ class StudyFocusService : Service() {
         val now = System.currentTimeMillis()
         val events = usm.queryEvents(now - 5_000L, now)
         val event = UsageEvents.Event()
-        var lastPkg: String? = null
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
             if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED) {
-                lastPkg = event.packageName
+                lastForegroundPackage = event.packageName
             }
         }
-        return lastPkg
+        return lastForegroundPackage
     }
 
     private fun showOverlay(remainingSec: Long) {
@@ -144,7 +155,7 @@ class StudyFocusService : Service() {
         }
 
         val title = TextView(this).apply {
-            text = "وقت المذاكرة شغال!"
+            text = "Focus session is active!"
             setTextColor(Color.WHITE)
             textSize = 26f
             setTypeface(null, Typeface.BOLD)
@@ -152,7 +163,7 @@ class StudyFocusService : Service() {
         }
 
         val subtitle = TextView(this).apply {
-            text = "التطبيق ده محجوب مؤقتًا لحد ما تخلص جلسة التركيز."
+            text = "This app is blocked until your focus session ends."
             setTextColor(Color.parseColor("#CBD5E1"))
             textSize = 16f
             gravity = Gravity.CENTER
@@ -170,7 +181,7 @@ class StudyFocusService : Service() {
         overlayCountdownView = countdown
 
         val backBtn = Button(this).apply {
-            text = "الرجوع إلى FocusStudy Hub"
+            text = "Back to FocusStudy Hub"
             setBackgroundColor(Color.parseColor("#2563EB"))
             setTextColor(Color.WHITE)
             setPadding(48, 24, 48, 24)
@@ -199,13 +210,17 @@ class StudyFocusService : Service() {
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             type,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         )
 
-        overlayView = container
-        windowManager?.addView(container, params)
+        try {
+            windowManager?.addView(container, params)
+            overlayView = container
+        } catch (_: Exception) {
+            overlayView = null
+            overlayCountdownView = null
+        }
     }
 
     private fun hideOverlay() {
@@ -222,7 +237,7 @@ class StudyFocusService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "جلسات المذاكرة",
+                "Focus sessions",
                 NotificationManager.IMPORTANCE_LOW
             )
             val nm = getSystemService(NotificationManager::class.java)
@@ -244,12 +259,12 @@ class StudyFocusService : Service() {
             PendingIntent.FLAG_IMMUTABLE
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("جلسة التركيز نشطة")
-            .setContentText("الوقت المتبقي: ${formatTime(remainingSec)}")
+            .setContentTitle("Focus session active")
+            .setContentText("Time remaining: ${formatTime(remainingSec)}")
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setOngoing(true)
             .setContentIntent(openIntent)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "إيقاف", stopIntent)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop", stopIntent)
             .build()
     }
 
