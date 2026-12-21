@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -173,43 +175,135 @@ private fun PlanTab() {
     }
 }
 
+
+private data class LessonItem(val name: String, val unit: String)
+private data class SubjectItem(val name: String, val book: String, val lessons: List<LessonItem> = emptyList())
+
+private val curriculumIndex = listOf(
+    SubjectItem("الرياضيات", "المعاصر", listOf(
+        LessonItem("المعادلات التربيعية", "الجبر"),
+        LessonItem("العلاقات بين جذري المعادلة", "الجبر"),
+        LessonItem("الدوال المثلثية والمدى والقيم القصوى", "حساب المثلثات"),
+        LessonItem("المماس والقاطع", "الهندسة")
+    )),
+    SubjectItem("العلوم المتكاملة", "المعاصر"),
+    SubjectItem("اللغة الإنجليزية", "الامتحان", listOf(LessonItem("Egypt’s Heritage", "الوحدة الدراسية"))),
+    SubjectItem("اللغة العربية", "الامتحان"),
+    SubjectItem("التاريخ", "الامتحان"),
+    SubjectItem("الفلسفة والمنطق", "الامتحان"),
+    SubjectItem("البرمجة والذكاء الاصطناعي", "الامتحان"),
+    SubjectItem("اللغة الألمانية", "الامتحان"),
+    SubjectItem("اللغة الفرنسية", "الامتحان"),
+    SubjectItem("اللغة الإيطالية", "الامتحان"),
+    SubjectItem("اللغة الإسبانية", "الامتحان"),
+    SubjectItem("التربية الدينية", "الامتحان")
+)
+
 @Composable
-private fun ExamTab() {
-    var answer by remember { mutableIntStateOf(-1) }
-    var submitted by remember { mutableStateOf(false) }
+private fun ExamTab() = StudyFlow(initialTool = "امتحان")
+
+@Composable
+private fun ToolsTab() = StudyFlow(initialTool = null)
+
+@Composable
+private fun StudyFlow(initialTool: String?) {
+    var tool by remember(initialTool) { mutableStateOf(initialTool) }
+    var subject by remember { mutableStateOf<SubjectItem?>(null) }
+    var lesson by remember { mutableStateOf<LessonItem?>(null) }
+    val uriHandler = LocalUriHandler.current
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
-        Text("تدريب على نمط الوزارة", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text("أسئلة تدريبية أصلية وليست ورقة امتحان رسمية.", color = Color.LightGray)
-        Spacer(Modifier.height(16.dp))
-        SectionCard("مثال تدريبي — مهارات التخطيط") {
-            Text("عند وضع هدف دراسي قابل للقياس، ما العنصر الذي يساعدك على متابعة التقدم؟")
-            listOf("تحديد نسبة مستهدفة وموعد نهائي", "المذاكرة دون جدول", "تجاهل نتائج الاختبارات", "تغيير الهدف يوميًا").forEachIndexed { i, s ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = answer == i, onClick = { answer = i; submitted = false })
-                    Text(s)
+        when {
+            lesson != null -> {
+                TextButton(onClick = { lesson = null }) {
+                    Icon(Icons.Default.ArrowForward, contentDescription = null)
+                    Text("رجوع للدروس")
+                }
+                Text(subject?.name.orEmpty(), color = Mint)
+                Text(lesson!!.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("الوحدة: ${lesson!!.unit}", color = Color.LightGray)
+                Spacer(Modifier.height(14.dp))
+                Text("اختار الأداة لهذا الدرس:")
+                listOf("Mind Map", "امتحان تدريبي", "Flashcards", "شرح الدرس", "فيديو شرح").forEach { item ->
+                    StudyActionCard(item, "استخدام الأداة مع المادة والدرس المحددين") { tool = item }
+                    Spacer(Modifier.height(8.dp))
+                }
+                SectionCard("تحديد الأداة") {
+                    Text("الأداة: ${tool ?: "لم يتم الاختيار"}", color = Mint)
+                    Text("المادة: ${subject?.name}")
+                    Text("الدرس: ${lesson!!.name}")
+                    Text("المادة والدرس أصبحا محددين داخل مسار الأداة. التوليد الفعلي بالذكاء الاصطناعي يحتاج ربط مزود AI؛ لن نعرض محتوى وهميًا على أنه مولّد.", color = Color.LightGray)
                 }
             }
-            Button(onClick = { submitted = true }, enabled = answer >= 0, modifier = Modifier.fillMaxWidth()) { Text("تصحيح الإجابة") }
-            if (submitted) Text(if (answer == 0) "إجابة صحيحة." else "الإجابة الصحيحة: تحديد نسبة مستهدفة وموعد نهائي.", color = Mint)
+            subject != null -> {
+                TextButton(onClick = { subject = null }) {
+                    Icon(Icons.Default.ArrowForward, contentDescription = null)
+                    Text("رجوع للمواد")
+                }
+                Text(subject!!.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("المرجع الدراسي: ${subject!!.book}", color = Mint)
+                Spacer(Modifier.height(12.dp))
+                if (subject!!.lessons.isEmpty()) {
+                    SectionCard("الدروس لم تُستورد بعد") {
+                        Text("المادة موجودة في الفهرس، لكن قائمة الدروس لم تُراجع وتُضاف بعد. لن نعرض أسماء دروس غير مؤكدة.", color = Color.LightGray)
+                    }
+                } else {
+                    Text("اختار الدرس:")
+                    subject!!.lessons.forEach { item ->
+                        StudyActionCard(item.name, item.unit) { lesson = item }
+                        Spacer(Modifier.height(8.dp))
+                    }
+                }
+            }
+            tool == null -> {
+                Text("أدوات المذاكرة", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("اختار الأداة، وبعدها المادة والدرس.", color = Color.LightGray)
+                Spacer(Modifier.height(12.dp))
+                listOf("Mind Map", "Flashcards", "شرح الدرس", "فيديو شرح").forEach { item ->
+                    StudyActionCard(item, "اختيار المادة والدرس قبل الاستخدام") { tool = item }
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
+            else -> {
+                TextButton(onClick = { tool = null }) {
+                    Icon(Icons.Default.ArrowForward, contentDescription = null)
+                    Text("رجوع للأدوات")
+                }
+                Text("اختار المادة", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("الأداة المختارة: $tool", color = Mint)
+                Spacer(Modifier.height(12.dp))
+                curriculumIndex.forEach { item ->
+                    val lessonCount = if (item.lessons.isEmpty()) "الدروس قيد الإضافة" else "${item.lessons.size} دروس متاحة"
+                    StudyActionCard(item.name, "المرجع: ${item.book} • $lessonCount") { subject = item }
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
         }
-        Text("سيتم إنشاء اختبارات كل مادة من بنك أسئلة المنهج بعد استيراد المحتوى والتحقق منه.", color = Color.LightGray)
+        Spacer(Modifier.height(16.dp))
+        SectionCard("مصدر المنهج الرسمي") {
+            Text("مكتبة وزارة التربية والتعليم للكتب الدراسية.")
+            TextButton(onClick = { uriHandler.openUri("https://studentbooks.moe.gov.eg/Books") }) {
+                Text("فتح مكتبة كتب الوزارة")
+            }
+        }
     }
 }
 
 @Composable
-private fun ToolsTab() {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
-        Text("أدوات المذاكرة", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        listOf(
-            "شرح الدرس بالذكاء الاصطناعي — تبسيط وأمثلة وأسئلة متابعة",
-            "Flashcards — بطاقات سؤال وإجابة ومراجعة متباعدة",
-            "Mind maps — خرائط مفاهيم مترابطة",
-            "فيديو شرح — تحويل الدرس لسيناريو مرئي"
-        ).forEach { item ->
-            SectionCard(item) { Text("جاهز للربط بمحتوى المنهج ومزود الذكاء الاصطناعي.") }
-            Spacer(Modifier.height(10.dp))
+private fun StudyActionCard(title: String, subtitle: String, onClick: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth().clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = Panel),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
+                Text(subtitle, color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+            }
+            Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = Mint)
         }
-        Text("التوليد الفعلي بالـAI يحتاج مزودًا ومفتاح API. لم أضع مفتاحًا سريًا داخل التطبيق.", color = Color.LightGray)
     }
 }
 
