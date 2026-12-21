@@ -125,9 +125,9 @@ class StudyFocusService : Service() {
         hideOverlay()
         serviceScope.launch {
             prefs.setSessionEndMillis(0L)
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
         }
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
     }
 
     private fun getForegroundPackage(): String? {
