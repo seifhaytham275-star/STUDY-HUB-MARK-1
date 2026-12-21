@@ -80,6 +80,7 @@ class StudyFocusService : Service() {
                 }
             }
             else -> {
+                startForeground(NOTIFICATION_ID, buildNotification(0L))
                 serviceScope.launch {
                     val savedEnd = prefs.sessionEndMillis.first()
                     val remaining = savedEnd - System.currentTimeMillis()
