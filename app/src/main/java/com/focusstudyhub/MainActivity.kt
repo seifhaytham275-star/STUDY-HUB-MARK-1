@@ -91,14 +91,9 @@ private fun HomeTab(message: String, onSave: () -> Unit) {
             Field("مستواك الحالي التقريبي %", current) { current = it }
             Field("تاريخ أول امتحان (YYYY-MM-DD)", date) { date = it }
             Field("ساعات المذاكرة يوميًا", hours) { hours = it }
-            Button(onClick = {
-                val t = target.toDoubleOrNull()
-                val c = current.toDoubleOrNull()
-                val h = hours.toIntOrNull()
-                if (t != null && t in 1.0..100.0 && (c == null || c in 0.0..100.0) && h != null && h in 1..12 &&
-                    runCatching { LocalDate.parse(date) }.isSuccess) onSave(t, c, date, h)
-                onSave()
-            }, modifier = Modifier.fillMaxWidth()) { Text("حفظ الهدف وبناء الخطة") }
+            Button(onClick = { onSave() }, modifier = Modifier.fillMaxWidth()) {
+                Text("حفظ الهدف وبناء الخطة")
+            }
             if (message.isNotBlank()) Text(message, color = Mint)
         }
         Spacer(Modifier.height(12.dp))
