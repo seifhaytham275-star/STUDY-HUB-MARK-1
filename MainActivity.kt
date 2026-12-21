@@ -62,7 +62,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
             notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         val prefs = AppPreferences(this)
@@ -90,8 +92,9 @@ fun FocusStudyApp(
     var selectedTab by remember { mutableIntStateOf(2) }
 
     Scaffold(
+        containerColor = Color(0xFF0A1020),
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = Color(0xFF141E32)) {
                 NavigationBarItem(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
@@ -183,7 +186,7 @@ fun WebHubView(
                 CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
-                settings.allowFileAccess = true
+                settings.allowFileAccess = false
                 settings.loadWithOverviewMode = true
                 settings.useWideViewPort = true
                 webViewClient = WebViewClient()
@@ -222,11 +225,10 @@ fun FocusBlockerScreen(prefs: AppPreferences) {
     var showAppPicker by remember { mutableStateOf(false) }
 
     LaunchedEffect(sessionEndMillis) {
-        while (sessionEndMillis > System.currentTimeMillis()) {
+        while (true) {
             nowMillis = System.currentTimeMillis()
             delay(1000L)
         }
-        nowMillis = System.currentTimeMillis()
     }
 
     val remainingSec = ((sessionEndMillis - nowMillis) / 1000L).coerceAtLeast(0L)
@@ -246,20 +248,22 @@ fun FocusBlockerScreen(prefs: AppPreferences) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .background(Color(0xFF0A1020))
+            .padding(horizontal = 18.dp),
+        contentPadding = PaddingValues(top = 22.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text(
-                "FocusStudy Hub",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("YOUR PRODUCTIVITY SPACE", color = Color(0xFF62E6C5), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                Text("FocusStudy Hub", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("Build better study habits, one session at a time.", color = Color(0xFF9AAAC2), style = MaterialTheme.typography.bodyMedium)
+            }
         }
 
         if (!hasUsage || !hasOverlay) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF392435))) {
                     Column(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -290,7 +294,7 @@ fun FocusBlockerScreen(prefs: AppPreferences) {
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF141E32))) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
