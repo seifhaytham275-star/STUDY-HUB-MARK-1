@@ -1,20 +1,15 @@
-# FocusStudy Hub (Android)
+# FocusStudy Hub
 
-تطبيق أندرويد بواجهة عربية (RTL) يدمج بين **NotebookLM** و **Astra AI** مع مؤقت مذاكرة **وحاجب تطبيقات فعلي** أثناء المدة التي تحددها، وقائمة متابعة لمواد الصف الأول الثانوي (الترم الأول).
+Android study planner built with Kotlin and Jetpack Compose. It connects to a dedicated Supabase project for authentication, user goals, curriculum metadata, lessons, ministry-style question banks, study plans, flashcards, mind maps, and notes.
 
-## المميزات
-- **تبويب NotebookLM:** يفتح `https://notebooklm.google.com/` داخل `Chrome Custom Tabs` (حتى يعمل تسجيل دخول Google بدون قيود WebView) أو داخل WebView.
-- **تبويب Astra AI:** يفتح `https://astra-ai.co/ar-EG/` داخل WebView مع دعم رفع الصور/الملفات والـ Cookies.
-- **حاجب التطبيقات (`StudyFocusService`):** خدمة خلفية بمؤقت تنازلي تفحص التطبيق المفتوح عبر `UsageStatsManager` وتعرض شاشة حجب فوق أي تطبيق مختار (`SYSTEM_ALERT_WINDOW`) طوال وقت المذاكرة.
-- **قائمة مواد 1 ثانوي (ترم أول):** محفوظة محلياً عبر `DataStore`.
+## Current foundation
+- Email/password sign-up, sign-in, and sign-out through Supabase Auth.
+- RTL Arabic dashboard and target-score setup.
+- Dedicated Postgres schema with Row Level Security.
+- GitHub Actions workflow for debug APK builds.
 
-## طريقة الرفع على GitHub وبناء ملف APK تلقائياً
-1. ارفع محتويات هذا المشروع إلى مستودع (Repository) جديد على GitHub.
-2. افتح تبويب **Actions** في المستودع.
-3. سيبدأ الـ Workflow باسم `Build Debug APK` تلقائياً (أو اضغط **Run workflow**).
-4. بعد انتهاء البناء، ستجد ملف **`FocusStudyHub-debug-apk`** في قسم **Artifacts** جاهزاً للتحميل والتثبيت على هاتفك الأندرويد.
+## In progress
+- Import and verification of the complete 2026/2027 first-secondary curriculum from Ministry sources.
+- AI provider integration for lesson explanations, flashcards, mind maps, and video scripts. No private AI key is embedded in the APK.
 
-## الأذونات المطلوبة على الهاتف
-1. **إمكانية الوصول للاستخدام (Usage Access)** — لمعرفة التطبيق المفتوح حالياً.
-2. **العرض فوق التطبيقات الأخرى (Display Over Other Apps)** — لإظهار شاشة الحجب.
-3. **الإشعارات (Notifications)** — لإظهار العد التنازلي أثناء المذاكرة.
+Official Ministry textbook library: https://studentbooks.moe.gov.eg/Books
