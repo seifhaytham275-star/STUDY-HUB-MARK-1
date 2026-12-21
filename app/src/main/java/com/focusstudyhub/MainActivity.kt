@@ -223,16 +223,11 @@ private fun StudyFlow(initialTool: String?) {
                 Text(lesson!!.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text("الوحدة: ${lesson!!.unit}", color = Color.LightGray)
                 Spacer(Modifier.height(14.dp))
-                Text("اختار الأداة لهذا الدرس:")
-                listOf("Mind Map", "امتحان تدريبي", "Flashcards", "شرح الدرس", "فيديو شرح").forEach { item ->
-                    StudyActionCard(item, "استخدام الأداة مع المادة والدرس المحددين") { tool = item }
-                    Spacer(Modifier.height(8.dp))
-                }
-                SectionCard("تحديد الأداة") {
-                    Text("الأداة: ${tool ?: "لم يتم الاختيار"}", color = Mint)
+                SectionCard("تم تحديد محتوى الأداة") {
+                    Text("الأداة: ${tool ?: "غير محددة"}", color = Mint, fontWeight = FontWeight.Bold)
                     Text("المادة: ${subject?.name}")
                     Text("الدرس: ${lesson!!.name}")
-                    Text("المادة والدرس أصبحا محددين داخل مسار الأداة. التوليد الفعلي بالذكاء الاصطناعي يحتاج ربط مزود AI؛ لن نعرض محتوى وهميًا على أنه مولّد.", color = Color.LightGray)
+                    Text("الخطوة التالية هي توليد المحتوى اعتمادًا على هذا الدرس. واجهة الاختيار أصبحت جاهزة، لكن توليد AI نفسه لن يعمل قبل ربط مزود الذكاء الاصطناعي.", color = Color.LightGray)
                 }
             }
             subject != null -> {
