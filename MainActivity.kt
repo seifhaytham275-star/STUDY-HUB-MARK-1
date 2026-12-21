@@ -35,8 +35,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -67,8 +68,7 @@ class MainActivity : ComponentActivity() {
         val prefs = AppPreferences(this)
 
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                MaterialTheme(colorScheme = darkColorScheme()) {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF62E6C5), secondary = Color(0xFF7EA7FF), background = Color(0xFF0A1020), surface = Color(0xFF141E32), onSurface = Color(0xFFF3F6FC), surfaceVariant = Color(0xFF1B2942), onSurfaceVariant = Color(0xFF9AAAC2))) {
                     FocusStudyApp(
                         prefs = prefs,
                         onOpenFileChooser = { intent, callback ->
@@ -78,7 +78,6 @@ class MainActivity : ComponentActivity() {
                         }
                     )
                 }
-            }
         }
     }
 }
@@ -109,7 +108,7 @@ fun FocusStudyApp(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
                     icon = { Icon(Icons.Default.Timer, contentDescription = null) },
-                    label = { Text("التركيز والحجب") }
+                    label = { Text("Focus") }
                 )
             }
         }
@@ -151,10 +150,10 @@ fun NotebookLMScreen() {
                 },
                 modifier = Modifier.weight(1f)
             ) {
-                Text("فتح في Chrome (مستحسن)")
+                Text("Open in Chrome (Recommended)")
             }
             OutlinedButton(onClick = { useEmbedded = !useEmbedded }) {
-                Text(if (useEmbedded) "إخفاء المتصفح" else "فتح داخلي")
+                Text(if (useEmbedded) "Hide browser" else "Open inside app")
             }
         }
 
@@ -163,7 +162,7 @@ fun NotebookLMScreen() {
         } else {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    "استخدم زر الفتح في Chrome حتى يعمل تسجيل دخول Google بسلاسة بدون قيود.",
+                    "Open NotebookLM in Chrome for the best Google sign-in experience.",
                     modifier = Modifier.padding(24.dp)
                 )
             }
@@ -265,12 +264,12 @@ fun FocusBlockerScreen(prefs: AppPreferences) {
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("فعّل الأذونات المطلوبة عشان الحجب يشتغل:", fontWeight = FontWeight.Bold)
+                        Text("Enable the required permissions to activate app blocking:", fontWeight = FontWeight.Bold)
                         if (!hasUsage) {
                             Button(onClick = {
                                 context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                             }) {
-                                Text("1. السماح بمعرفة التطبيق المفتوح")
+                                Text("1. Allow usage access")
                             }
                         }
                         if (!hasOverlay) {
@@ -282,7 +281,7 @@ fun FocusBlockerScreen(prefs: AppPreferences) {
                                     )
                                 )
                             }) {
-                                Text("2. السماح بالعرض فوق التطبيقات")
+                                Text("2. Allow display over other apps")
                             }
                         }
                     }
@@ -300,7 +299,7 @@ fun FocusBlockerScreen(prefs: AppPreferences) {
                     if (isActive) {
                         val m = remainingSec / 60
                         val s = remainingSec % 60
-                        Text("جلسة المذاكرة شغالة", fontWeight = FontWeight.Bold)
+                        Text("Focus session active", fontWeight = FontWeight.Bold)
                         Text(
                             String.format("%02d:%02d", m, s),
                             style = MaterialTheme.typography.displaySmall,
@@ -316,10 +315,10 @@ fun FocusBlockerScreen(prefs: AppPreferences) {
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                         ) {
-                            Text("إيقاف الجلسة")
+                            Text("End session")
                         }
                     } else {
-                        Text("حدد مدة المذاكرة (بالدقائق)", fontWeight = FontWeight.Bold)
+                        Text("Choose focus duration (minutes)", fontWeight = FontWeight.Bold)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(25, 45, 60, 90, 120).forEach { mins ->
                                 OutlinedButton(
@@ -333,7 +332,7 @@ fun FocusBlockerScreen(prefs: AppPreferences) {
                         OutlinedTextField(
                             value = customMinutes,
                             onValueChange = { customMinutes = it.filter { c -> c.isDigit() } },
-                            label = { Text("عدد الدقائق") },
+                            label = { Text("Minutes") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -352,7 +351,7 @@ fun FocusBlockerScreen(prefs: AppPreferences) {
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("ابدأ المذاكرة واحجب التطبيقات (${blocked.size})")
+                            Text("Start focus session and block apps (${blocked.size})")
                         }
                     }
                 }
@@ -364,7 +363,7 @@ fun FocusBlockerScreen(prefs: AppPreferences) {
                 onClick = { showAppPicker = !showAppPicker },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (showAppPicker) "إخفاء قائمة التطبيقات" else "اختيار التطبيقات المحجوبة (${blocked.size})")
+                Text(if (showAppPicker) "Hide app list" else "Choose blocked apps (${blocked.size})")
             }
         }
 
@@ -385,7 +384,7 @@ fun FocusBlockerScreen(prefs: AppPreferences) {
 
         item {
             Text(
-                "مواد الصف الأول الثانوي (الترم الأول)",
+                "First Secondary · Term 1",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 8.dp)
