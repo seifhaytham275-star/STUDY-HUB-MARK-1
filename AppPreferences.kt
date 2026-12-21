@@ -18,12 +18,12 @@ class AppPreferences(private val context: Context) {
         val SESSION_END_MILLIS = longPreferencesKey("session_end_millis")
 
         val DEFAULT_SUBJECTS = listOf(
-            "اللغة العربية",
-            "التاريخ",
-            "الفلسفة والمنطق",
-            "الرياضيات (جبر، هندسة، مثلثات)",
-            "اللغة الأجنبية الأولى (English)",
-            "العلوم المتكاملة (بيئة مائية وجوية)"
+            "Arabic",
+            "History",
+            "Philosophy & Logic",
+            "Mathematics (Algebra, Geometry, Trigonometry)",
+            "English",
+            "Integrated Science"
         )
     }
 
