@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -37,11 +36,6 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun FocusStudyApp() {
-    val scope = rememberCoroutineScope()
-    var session by remember { mutableStateOf(SupabaseApi.readSession()) }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var selectedTab by remember { mutableIntStateOf(0) }
     val colors = darkColorScheme(primary = Mint, onPrimary = Ink, background = Ink, surface = Panel,
@@ -50,51 +44,26 @@ fun FocusStudyApp() {
     MaterialTheme(colorScheme = colors) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Surface(Modifier.fillMaxSize(), color = Ink) {
-                if (session == null) {
-                    AuthScreen(email, { email = it }, password, { password = it }, busy, message,
-                        onLogin = {
-                            busy = true
-                            scope.launch {
-                                val result = SupabaseApi.signIn(email.trim(), password)
-                                session = result.first; message = result.second; busy = false
-                            }
-                        },
-                        onSignup = {
-                            busy = true
-                            scope.launch {
-                                val result = SupabaseApi.signUp(email.trim(), password)
-                                session = result.first; message = result.second; busy = false
-                            }
-                        })
-                } else {
-                    Column(Modifier.fillMaxSize()) {
-                        Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("FocusStudy Hub", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                Text("خطتك للمذاكرة والامتحانات", color = Mint, style = MaterialTheme.typography.bodySmall)
-                            }
-                            TextButton(onClick = { scope.launch { SupabaseApi.signOut(session); session = null } }) {
-                                Text("تسجيل خروج")
-                            }
+                Column(Modifier.fillMaxSize()) {
+                    Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("FocusStudy Hub", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("خطتك للمذاكرة والامتحانات", color = Mint, style = MaterialTheme.typography.bodySmall)
                         }
-                        NavigationBar(containerColor = Panel) {
-                            val labels = listOf("الرئيسية", "الخطة", "امتحان", "أدوات")
-                            val icons = listOf(Icons.Default.Home, Icons.Default.CalendarMonth, Icons.Default.Quiz, Icons.Default.AutoAwesome)
-                            labels.forEachIndexed { i, label ->
-                                NavigationBarItem(selected = selectedTab == i, onClick = { selectedTab = i },
-                                    icon = { Icon(icons[i], contentDescription = null) }, label = { Text(label) })
-                            }
+                    }
+                    NavigationBar(containerColor = Panel) {
+                        val labels = listOf("الرئيسية", "الخطة", "امتحان", "أدوات")
+                        val icons = listOf(Icons.Default.Home, Icons.Default.CalendarMonth, Icons.Default.Quiz, Icons.Default.AutoAwesome)
+                        labels.forEachIndexed { i, label ->
+                            NavigationBarItem(selected = selectedTab == i, onClick = { selectedTab = i },
+                                icon = { Icon(icons[i], contentDescription = null) }, label = { Text(label) })
                         }
-                        when (selectedTab) {
-                            0 -> HomeTab(session!!, message) { target, current, date, hours ->
-                                scope.launch {
-                                    message = SupabaseApi.saveGoal(session!!, target, current, date, hours * 60)
-                                }
-                            }
-                            1 -> PlanTab()
-                            2 -> ExamTab()
-                            else -> ToolsTab()
-                        }
+                    }
+                    when (selectedTab) {
+                        0 -> HomeTab(message) { message = "تم حفظ الهدف داخل الجلسة الحالية." }
+                        1 -> PlanTab()
+                        2 -> ExamTab()
+                        else -> ToolsTab()
                     }
                 }
             }
@@ -103,30 +72,7 @@ fun FocusStudyApp() {
 }
 
 @Composable
-private fun AuthScreen(email: String, onEmail: (String) -> Unit, password: String, onPassword: (String) -> Unit,
-                       busy: Boolean, message: String, onLogin: () -> Unit, onSignup: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.Center) {
-        Text("FOCUS STUDY", color = Mint, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(10.dp))
-        Text("ذاكر بذكاء. خطط لهدفك.", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text("سجّل دخولك لحفظ خطتك وتقدمك.", color = Color.LightGray)
-        Spacer(Modifier.height(28.dp))
-        OutlinedTextField(email, onEmail, Modifier.fillMaxWidth(), label = { Text("البريد الإلكتروني") }, singleLine = true)
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(password, onPassword, Modifier.fillMaxWidth(), label = { Text("كلمة المرور") }, singleLine = true)
-        Spacer(Modifier.height(18.dp))
-        Button(onClick = onLogin, enabled = !busy && email.isNotBlank() && password.length >= 6,
-            modifier = Modifier.fillMaxWidth()) { Text(if (busy) "جارٍ الاتصال..." else "تسجيل الدخول") }
-        OutlinedButton(onClick = onSignup, enabled = !busy && email.isNotBlank() && password.length >= 6,
-            modifier = Modifier.fillMaxWidth()) { Text("إنشاء حساب جديد") }
-        if (message.isNotBlank()) Text(message, color = Mint, modifier = Modifier.padding(top = 12.dp))
-        Text("كلمة المرور يجب ألا تقل عن 6 أحرف.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-@Composable
-private fun HomeTab(session: UserSession, message: String, onSave: (Double, Double?, String, Int) -> Unit) {
+private fun HomeTab(message: String, onSave: () -> Unit) {
     var target by remember { mutableStateOf("95") }
     var current by remember { mutableStateOf("70") }
     var date by remember { mutableStateOf(LocalDate.now().plusDays(30).toString()) }
@@ -134,7 +80,6 @@ private fun HomeTab(session: UserSession, message: String, onSave: (Double, Doub
     val days = runCatching { ChronoUnit.DAYS.between(LocalDate.now(), LocalDate.parse(date)).coerceAtLeast(0) }.getOrDefault(0)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
         Text("أهلاً بك", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text(session.email, color = Color.LightGray)
         Spacer(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatCard("الأيام المتبقية", days.toString(), Modifier.weight(1f))
@@ -152,6 +97,7 @@ private fun HomeTab(session: UserSession, message: String, onSave: (Double, Doub
                 val h = hours.toIntOrNull()
                 if (t != null && t in 1.0..100.0 && (c == null || c in 0.0..100.0) && h != null && h in 1..12 &&
                     runCatching { LocalDate.parse(date) }.isSuccess) onSave(t, c, date, h)
+                onSave()
             }, modifier = Modifier.fillMaxWidth()) { Text("حفظ الهدف وبناء الخطة") }
             if (message.isNotBlank()) Text(message, color = Mint)
         }
