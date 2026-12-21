@@ -1,4 +1,4 @@
-name: Android APK - Study Flow
+name: Android APK - Full Curriculum
 on:
   push:
     branches: [main]
