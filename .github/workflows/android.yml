@@ -1,4 +1,4 @@
-name: Android APK
+name: Android APK - Study Flow
 on:
   push:
     branches: [main]
